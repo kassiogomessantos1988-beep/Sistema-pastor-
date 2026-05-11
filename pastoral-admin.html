@@ -1,0 +1,1876 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pastoral Admin — Sistema de Acompanhamento</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root {
+  --orange-50: #fff7ed;
+  --orange-100: #ffedd5;
+  --orange-200: #fed7aa;
+  --orange-300: #fdba74;
+  --orange-400: #fb923c;
+  --orange-500: #f97316;
+  --orange-600: #ea580c;
+  --orange-700: #c2410c;
+  --orange-800: #9a3412;
+  --orange-900: #7c2d12;
+  --glass-bg: rgba(255,255,255,0.06);
+  --glass-border: rgba(255,255,255,0.12);
+  --glass-shadow: 0 8px 32px rgba(0,0,0,0.3);
+  --sidebar-w: 260px;
+  --radius: 16px;
+  --radius-sm: 10px;
+  --transition: all 0.35s cubic-bezier(0.4,0,0.2,1);
+}
+[data-theme="dark"] {
+  --bg: #0f0f13;
+  --bg2: #16161d;
+  --bg3: #1e1e28;
+  --surface: rgba(30,30,40,0.85);
+  --text: #f1f0ee;
+  --text2: #a09fa8;
+  --text3: #6b6a74;
+  --border: rgba(255,255,255,0.08);
+  --shadow: 0 4px 24px rgba(0,0,0,0.5);
+  --chart-grid: rgba(255,255,255,0.05);
+}
+[data-theme="light"] {
+  --bg: #faf9f7;
+  --bg2: #f0ede8;
+  --bg3: #e8e4dd;
+  --surface: rgba(255,255,255,0.9);
+  --text: #1a1916;
+  --text2: #5a5753;
+  --text3: #9a9690;
+  --border: rgba(0,0,0,0.08);
+  --shadow: 0 4px 24px rgba(0,0,0,0.1);
+  --chart-grid: rgba(0,0,0,0.05);
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+  transition: var(--transition);
+}
+/* ── SIDEBAR ── */
+.sidebar {
+  position: fixed; top: 0; left: 0; bottom: 0;
+  width: var(--sidebar-w);
+  background: var(--surface);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border-right: 1px solid var(--glass-border);
+  z-index: 1000;
+  display: flex; flex-direction: column;
+  transition: transform 0.4s cubic-bezier(0.4,0,0.2,1);
+  box-shadow: 4px 0 40px rgba(249,115,22,0.08);
+  overflow: hidden;
+}
+.sidebar::before {
+  content:'';
+  position: absolute; top: -60px; left: -60px;
+  width: 200px; height: 200px;
+  background: radial-gradient(circle, rgba(249,115,22,0.15) 0%, transparent 70%);
+  pointer-events: none;
+}
+.sidebar-collapsed { transform: translateX(calc(-1 * var(--sidebar-w) + 60px)); }
+.sidebar-header {
+  padding: 28px 22px 20px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 14px;
+}
+.sidebar-logo {
+  width: 42px; height: 42px; flex-shrink: 0;
+  background: linear-gradient(135deg, var(--orange-500), var(--orange-700));
+  border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px; color: white;
+  box-shadow: 0 4px 14px rgba(249,115,22,0.4);
+}
+.sidebar-title { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 15px; line-height: 1.2; }
+.sidebar-sub { font-size: 11px; color: var(--text3); margin-top: 2px; }
+.nav-section { padding: 14px 14px 4px; }
+.nav-label { font-size: 10px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--text3); padding: 0 8px; }
+.nav-item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 11px 14px; border-radius: var(--radius-sm);
+  cursor: pointer; transition: var(--transition);
+  margin: 2px 0; color: var(--text2); font-size: 14px; font-weight: 500;
+  position: relative; overflow: hidden;
+  white-space: nowrap;
+}
+.nav-item::before {
+  content: '';
+  position: absolute; left: 0; top: 50%; transform: translateY(-50%);
+  width: 3px; height: 0; background: var(--orange-500);
+  border-radius: 0 3px 3px 0; transition: height 0.3s ease;
+}
+.nav-item:hover { background: rgba(249,115,22,0.08); color: var(--text); }
+.nav-item:hover::before { height: 60%; }
+.nav-item.active { background: rgba(249,115,22,0.15); color: var(--orange-400); }
+.nav-item.active::before { height: 70%; }
+.nav-item i { width: 20px; text-align: center; font-size: 15px; flex-shrink: 0; }
+.nav-badge {
+  margin-left: auto; background: var(--orange-600); color: white;
+  font-size: 10px; padding: 2px 7px; border-radius: 20px; font-weight: 700;
+}
+.sidebar-footer { margin-top: auto; padding: 16px; border-top: 1px solid var(--border); }
+/* ── TOPBAR ── */
+.topbar {
+  position: fixed; top: 0; right: 0;
+  left: var(--sidebar-w);
+  height: 68px; z-index: 900;
+  background: var(--surface);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 16px;
+  padding: 0 28px;
+  transition: left 0.4s cubic-bezier(0.4,0,0.2,1);
+}
+.topbar-title { font-family: 'Syne', sans-serif; font-size: 19px; font-weight: 700; }
+.topbar-title span { color: var(--orange-400); }
+.topbar-actions { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+.btn-icon {
+  width: 38px; height: 38px; border-radius: 10px;
+  border: 1px solid var(--border); background: var(--glass-bg);
+  color: var(--text2); cursor: pointer; display: flex; align-items: center; justify-content: center;
+  transition: var(--transition); font-size: 15px;
+}
+.btn-icon:hover { background: rgba(249,115,22,0.15); color: var(--orange-400); border-color: var(--orange-600); }
+.sidebar-toggle { display: none; }
+@media(max-width:900px) { .sidebar-toggle { display: flex; } }
+.avatar {
+  width: 38px; height: 38px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--orange-500), var(--orange-700));
+  display: flex; align-items: center; justify-content: center;
+  color: white; font-weight: 700; font-size: 14px; cursor: pointer;
+  border: 2px solid var(--orange-600);
+}
+/* ── MAIN ── */
+.main {
+  margin-left: var(--sidebar-w);
+  padding-top: 68px;
+  min-height: 100vh;
+  transition: margin-left 0.4s cubic-bezier(0.4,0,0.2,1);
+}
+.page { display: none; padding: 32px; animation: fadeUp 0.4s ease; }
+.page.active { display: block; }
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.page-header { margin-bottom: 28px; }
+.page-header h1 { font-family: 'Syne', sans-serif; font-size: 26px; font-weight: 800; }
+.page-header p { color: var(--text2); font-size: 14px; margin-top: 4px; }
+/* ── GLASS CARD ── */
+.card {
+  background: var(--surface);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius);
+  box-shadow: var(--glass-shadow);
+  padding: 24px;
+  transition: var(--transition);
+}
+.card:hover { box-shadow: 0 12px 48px rgba(249,115,22,0.1); border-color: rgba(249,115,22,0.2); }
+/* ── STAT CARDS ── */
+.stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 18px; margin-bottom: 28px; }
+.stat-card {
+  background: var(--surface);
+  backdrop-filter: blur(20px);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius);
+  padding: 22px 24px;
+  position: relative; overflow: hidden;
+  cursor: pointer; transition: var(--transition);
+}
+.stat-card::after {
+  content: '';
+  position: absolute; bottom: 0; left: 0; right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--orange-500), var(--orange-300));
+  transform: scaleX(0); transform-origin: left;
+  transition: transform 0.4s ease;
+}
+.stat-card:hover::after { transform: scaleX(1); }
+.stat-card:hover { transform: translateY(-4px); box-shadow: 0 16px 40px rgba(249,115,22,0.15); }
+.stat-icon {
+  width: 46px; height: 46px; border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px; margin-bottom: 14px;
+}
+.stat-icon.orange { background: rgba(249,115,22,0.15); color: var(--orange-400); }
+.stat-icon.green { background: rgba(34,197,94,0.15); color: #4ade80; }
+.stat-icon.blue { background: rgba(59,130,246,0.15); color: #60a5fa; }
+.stat-icon.purple { background: rgba(168,85,247,0.15); color: #c084fc; }
+.stat-value { font-family: 'Syne', sans-serif; font-size: 30px; font-weight: 800; }
+.stat-label { color: var(--text2); font-size: 13px; margin-top: 2px; }
+.stat-change { font-size: 12px; margin-top: 6px; }
+.stat-change.up { color: #4ade80; }
+.stat-change.down { color: #f87171; }
+/* ── GRID LAYOUTS ── */
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; }
+@media(max-width:1100px) { .grid-2 { grid-template-columns: 1fr; } .grid-3 { grid-template-columns: 1fr 1fr; } }
+@media(max-width:700px) { .grid-3 { grid-template-columns: 1fr; } }
+/* ── FORMS ── */
+.form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+.form-group { display: flex; flex-direction: column; gap: 7px; }
+.form-group label { font-size: 12px; font-weight: 600; color: var(--text2); letter-spacing: .05em; text-transform: uppercase; }
+.form-control {
+  padding: 11px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: rgba(255,255,255,0.04);
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif; font-size: 14px;
+  transition: var(--transition); outline: none;
+}
+.form-control:focus { border-color: var(--orange-500); background: rgba(249,115,22,0.05); box-shadow: 0 0 0 3px rgba(249,115,22,0.12); }
+select.form-control option { background: var(--bg2); }
+.form-control::placeholder { color: var(--text3); }
+textarea.form-control { resize: vertical; min-height: 90px; }
+/* ── BUTTONS ── */
+.btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 11px 20px; border-radius: var(--radius-sm);
+  font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 600;
+  cursor: pointer; transition: var(--transition); border: none;
+  text-decoration: none;
+}
+.btn-primary {
+  background: linear-gradient(135deg, var(--orange-500), var(--orange-700));
+  color: white; box-shadow: 0 4px 14px rgba(249,115,22,0.35);
+}
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(249,115,22,0.45); }
+.btn-secondary { background: var(--glass-bg); color: var(--text); border: 1px solid var(--border); }
+.btn-secondary:hover { background: rgba(249,115,22,0.1); border-color: var(--orange-600); color: var(--orange-400); }
+.btn-danger { background: rgba(239,68,68,0.15); color: #f87171; border: 1px solid rgba(239,68,68,0.3); }
+.btn-danger:hover { background: rgba(239,68,68,0.25); }
+.btn-sm { padding: 7px 14px; font-size: 13px; border-radius: 8px; }
+/* ── FAB ── */
+.fab {
+  position: fixed; bottom: 32px; right: 32px; z-index: 800;
+  width: 56px; height: 56px; border-radius: 18px;
+  background: linear-gradient(135deg, var(--orange-500), var(--orange-700));
+  color: white; border: none; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px; box-shadow: 0 8px 24px rgba(249,115,22,0.5);
+  transition: var(--transition);
+  animation: pulse-fab 2.5s infinite;
+}
+.fab:hover { transform: scale(1.12) translateY(-2px); }
+@keyframes pulse-fab {
+  0%,100% { box-shadow: 0 8px 24px rgba(249,115,22,0.5); }
+  50% { box-shadow: 0 8px 36px rgba(249,115,22,0.7); }
+}
+/* ── TABLE ── */
+.table-wrap { overflow-x: auto; border-radius: var(--radius); }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+thead th {
+  padding: 13px 16px; text-align: left;
+  font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+  color: var(--text3); border-bottom: 1px solid var(--border);
+}
+tbody tr { border-bottom: 1px solid var(--border); transition: background 0.2s; }
+tbody tr:hover { background: rgba(249,115,22,0.04); }
+tbody tr:last-child { border-bottom: none; }
+tbody td { padding: 14px 16px; }
+/* ── BADGE ── */
+.badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 10px; border-radius: 20px;
+  font-size: 11px; font-weight: 700;
+}
+.badge-orange { background: rgba(249,115,22,0.15); color: var(--orange-400); }
+.badge-green { background: rgba(34,197,94,0.15); color: #4ade80; }
+.badge-blue { background: rgba(59,130,246,0.15); color: #60a5fa; }
+.badge-red { background: rgba(239,68,68,0.15); color: #f87171; }
+.badge-gray { background: rgba(156,163,175,0.15); color: #9ca3af; }
+/* ── CHART CONTAINER ── */
+.chart-container { position: relative; }
+/* ── MEMBER CARD ── */
+.member-card {
+  display: flex; align-items: center; gap: 14px;
+  padding: 14px; border-radius: var(--radius-sm);
+  border: 1px solid var(--border); background: rgba(255,255,255,0.03);
+  transition: var(--transition); cursor: pointer;
+}
+.member-card:hover { border-color: var(--orange-600); background: rgba(249,115,22,0.05); }
+.member-avatar {
+  width: 44px; height: 44px; border-radius: 50%; flex-shrink: 0;
+  background: linear-gradient(135deg, var(--orange-500), var(--orange-800));
+  display: flex; align-items: center; justify-content: center;
+  color: white; font-weight: 700; font-size: 16px; text-transform: uppercase;
+}
+.member-info h4 { font-size: 14px; font-weight: 600; }
+.member-info p { font-size: 12px; color: var(--text2); margin-top: 2px; }
+/* ── MODAL ── */
+.modal-overlay {
+  position: fixed; inset: 0; z-index: 2000;
+  background: rgba(0,0,0,0.7); backdrop-filter: blur(4px);
+  display: flex; align-items: center; justify-content: center;
+  opacity: 0; pointer-events: none; transition: opacity 0.3s ease;
+  padding: 20px;
+}
+.modal-overlay.open { opacity: 1; pointer-events: all; }
+.modal {
+  background: var(--bg2); border: 1px solid var(--glass-border);
+  border-radius: 20px; max-width: 660px; width: 100%;
+  max-height: 90vh; overflow-y: auto;
+  transform: translateY(20px) scale(0.97);
+  transition: transform 0.35s cubic-bezier(0.4,0,0.2,1);
+  box-shadow: 0 24px 80px rgba(0,0,0,0.6);
+}
+.modal-overlay.open .modal { transform: translateY(0) scale(1); }
+.modal-header {
+  padding: 24px 28px 18px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.modal-header h3 { font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 700; }
+.modal-body { padding: 24px 28px; }
+.modal-footer { padding: 18px 28px; border-top: 1px solid var(--border); display: flex; gap: 10px; justify-content: flex-end; }
+/* ── TOAST ── */
+.toast-container { position: fixed; bottom: 96px; right: 32px; z-index: 3000; display: flex; flex-direction: column; gap: 8px; }
+.toast {
+  padding: 13px 18px; border-radius: 12px;
+  background: var(--surface); border: 1px solid var(--glass-border);
+  backdrop-filter: blur(20px); box-shadow: var(--glass-shadow);
+  font-size: 13px; font-weight: 500;
+  display: flex; align-items: center; gap: 10px;
+  transform: translateX(120%); transition: transform 0.4s cubic-bezier(0.4,0,0.2,1);
+  min-width: 260px;
+}
+.toast.show { transform: translateX(0); }
+.toast i { font-size: 15px; }
+.toast.success i { color: #4ade80; }
+.toast.error i { color: #f87171; }
+.toast.info i { color: var(--orange-400); }
+/* ── SEARCH ── */
+.search-bar {
+  display: flex; align-items: center; gap: 10px;
+  background: rgba(255,255,255,0.04); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 9px 14px;
+  transition: var(--transition); flex: 1; max-width: 300px;
+}
+.search-bar input {
+  background: none; border: none; outline: none; color: var(--text);
+  font-size: 14px; width: 100%; font-family: 'DM Sans', sans-serif;
+}
+.search-bar input::placeholder { color: var(--text3); }
+.search-bar i { color: var(--text3); font-size: 14px; }
+.search-bar:focus-within { border-color: var(--orange-500); background: rgba(249,115,22,0.05); }
+/* ── CONFIG PANEL ── */
+.config-section { margin-bottom: 28px; }
+.config-section h3 { font-family:'Syne',sans-serif; font-size: 15px; font-weight: 700; margin-bottom: 16px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+.config-row { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--border); }
+.config-row:last-child { border-bottom: none; }
+.config-label h4 { font-size: 14px; font-weight: 500; }
+.config-label p { font-size: 12px; color: var(--text2); margin-top: 2px; }
+.toggle {
+  position: relative; width: 44px; height: 24px; cursor: pointer;
+  flex-shrink: 0;
+}
+.toggle input { display: none; }
+.toggle-slider {
+  position: absolute; inset: 0; background: var(--bg3);
+  border-radius: 24px; transition: var(--transition);
+  border: 1px solid var(--border);
+}
+.toggle-slider::before {
+  content:''; position: absolute;
+  width: 18px; height: 18px; left: 2px; top: 2px;
+  background: var(--text3); border-radius: 50%; transition: var(--transition);
+}
+.toggle input:checked + .toggle-slider { background: var(--orange-600); border-color: var(--orange-600); }
+.toggle input:checked + .toggle-slider::before { transform: translateX(20px); background: white; }
+/* ── VISIT TIMELINE ── */
+.timeline { position: relative; }
+.timeline-item {
+  display: flex; gap: 16px; padding-bottom: 24px; position: relative;
+}
+.timeline-item::before {
+  content: ''; position: absolute;
+  left: 19px; top: 40px; bottom: 0; width: 1px;
+  background: linear-gradient(to bottom, var(--orange-600), transparent);
+}
+.timeline-item:last-child::before { display: none; }
+.timeline-dot {
+  width: 40px; height: 40px; border-radius: 50%; flex-shrink: 0;
+  background: rgba(249,115,22,0.15); border: 2px solid var(--orange-600);
+  display: flex; align-items: center; justify-content: center;
+  color: var(--orange-400); font-size: 14px;
+}
+.timeline-content h4 { font-size: 14px; font-weight: 600; }
+.timeline-content p { font-size: 13px; color: var(--text2); margin-top: 3px; }
+.timeline-content .meta { font-size: 11px; color: var(--text3); margin-top: 6px; display: flex; gap: 12px; }
+/* ── RESPONSIVE ── */
+@media(max-width:900px) {
+  .sidebar { transform: translateX(calc(-1 * var(--sidebar-w))); }
+  .sidebar.open { transform: translateX(0); }
+  .main { margin-left: 0; }
+  .topbar { left: 0; }
+  .sidebar-toggle { display: flex; }
+}
+@media(max-width:600px) {
+  .page { padding: 20px 16px; }
+  .stats-grid { grid-template-columns: 1fr 1fr; }
+  .topbar { padding: 0 16px; }
+}
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(249,115,22,0.3); border-radius: 10px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(249,115,22,0.5); }
+/* ── CELEBRATION OVERLAY ── */
+.overlay-mobile {
+  display: none; position: fixed; inset: 0;
+  background: rgba(0,0,0,0.5); z-index: 999;
+}
+.overlay-mobile.show { display: block; }
+.section-actions { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+.input-color { width: 40px; height: 38px; border-radius: 8px; border: 1px solid var(--border); padding: 2px; cursor: pointer; background: transparent; }
+</style>
+</head>
+<body>
+
+<!-- MOBILE OVERLAY -->
+<div class="overlay-mobile" id="mobileOverlay" onclick="closeSidebar()"></div>
+
+<!-- ── SIDEBAR ── -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-header">
+    <div class="sidebar-logo"><i class="fas fa-church"></i></div>
+    <div>
+      <div class="sidebar-title" id="churchNameDisplay">Igreja Batista</div>
+      <div class="sidebar-sub">Gestão Pastoral</div>
+    </div>
+  </div>
+
+  <nav style="flex:1;overflow-y:auto;padding:8px 0;">
+    <div class="nav-section">
+      <div class="nav-label">Principal</div>
+      <div class="nav-item active" onclick="navigate('dashboard',this)">
+        <i class="fas fa-th-large"></i><span>Dashboard</span>
+      </div>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">Membros</div>
+      <div class="nav-item" onclick="navigate('members',this)">
+        <i class="fas fa-users"></i><span>Membros</span>
+        <span class="nav-badge" id="membersBadge">0</span>
+      </div>
+      <div class="nav-item" onclick="navigate('newmember',this)">
+        <i class="fas fa-user-plus"></i><span>Novo Membro</span>
+      </div>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">Cultos</div>
+      <div class="nav-item" onclick="navigate('attendance',this)">
+        <i class="fas fa-calendar-check"></i><span>Frequência</span>
+      </div>
+      <div class="nav-item" onclick="navigate('newattendance',this)">
+        <i class="fas fa-plus-circle"></i><span>Registrar Culto</span>
+      </div>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">Pastoral</div>
+      <div class="nav-item" onclick="navigate('visits',this)">
+        <i class="fas fa-door-open"></i><span>Visitas Pastorais</span>
+      </div>
+      <div class="nav-item" onclick="navigate('newvisit',this)">
+        <i class="fas fa-map-marker-alt"></i><span>Nova Visita</span>
+      </div>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">Relatórios</div>
+      <div class="nav-item" onclick="navigate('reports',this)">
+        <i class="fas fa-chart-bar"></i><span>Relatórios</span>
+      </div>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">Sistema</div>
+      <div class="nav-item" onclick="navigate('config',this)">
+        <i class="fas fa-cog"></i><span>Configurações</span>
+      </div>
+    </div>
+  </nav>
+
+  <div class="sidebar-footer">
+    <div class="nav-item" onclick="toggleTheme()" style="cursor:pointer;">
+      <i class="fas fa-adjust" id="themeIcon"></i>
+      <span id="themeLabel">Modo Claro</span>
+    </div>
+  </div>
+</aside>
+
+<!-- ── TOPBAR ── -->
+<header class="topbar" id="topbar">
+  <button class="btn-icon sidebar-toggle" onclick="toggleSidebar()">
+    <i class="fas fa-bars"></i>
+  </button>
+  <div class="topbar-title" id="pageTitle">Dashboard <span>Pastoral</span></div>
+  <div class="topbar-actions">
+    <div class="search-bar" style="display:flex;">
+      <i class="fas fa-search"></i>
+      <input type="text" placeholder="Buscar..." id="globalSearch">
+    </div>
+    <button class="btn-icon" title="Notificações" onclick="showToast('Sem novas notificações','info')">
+      <i class="fas fa-bell"></i>
+    </button>
+    <div class="avatar" title="Perfil" onclick="navigate('config', document.querySelector('.nav-item:last-of-type'))">P</div>
+  </div>
+</header>
+
+<!-- ── MAIN CONTENT ── -->
+<main class="main" id="mainContent">
+
+  <!-- ════ DASHBOARD ════ -->
+  <section class="page active" id="page-dashboard">
+    <div class="page-header">
+      <h1>Visão Geral 👋</h1>
+      <p id="greetingText">Bem-vindo ao sistema de acompanhamento pastoral</p>
+    </div>
+    <div class="stats-grid" id="statsGrid">
+      <div class="stat-card" onclick="navigate('members',document.querySelectorAll('.nav-item')[1])">
+        <div class="stat-icon orange"><i class="fas fa-users"></i></div>
+        <div class="stat-value" id="statMembers">0</div>
+        <div class="stat-label">Total de Membros</div>
+        <div class="stat-change up" id="statMembersChange"><i class="fas fa-arrow-up"></i> Atualizado</div>
+      </div>
+      <div class="stat-card" onclick="navigate('attendance',document.querySelectorAll('.nav-item')[3])">
+        <div class="stat-icon green"><i class="fas fa-church"></i></div>
+        <div class="stat-value" id="statLastCulto">0</div>
+        <div class="stat-label">Último Culto</div>
+        <div class="stat-change" id="statCultoChange" style="color:var(--text2);">pessoas presentes</div>
+      </div>
+      <div class="stat-card" onclick="navigate('visits',document.querySelectorAll('.nav-item')[5])">
+        <div class="stat-icon blue"><i class="fas fa-door-open"></i></div>
+        <div class="stat-value" id="statVisits">0</div>
+        <div class="stat-label">Visitas Realizadas</div>
+        <div class="stat-change up" id="statVisitsChange"><i class="fas fa-arrow-up"></i> Este mês</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon purple"><i class="fas fa-pray"></i></div>
+        <div class="stat-value" id="statCultos">0</div>
+        <div class="stat-label">Cultos Registrados</div>
+        <div class="stat-change" style="color:var(--text2);">total no sistema</div>
+      </div>
+    </div>
+
+    <div class="grid-2" style="margin-bottom:20px;">
+      <div class="card">
+        <h3 style="font-family:'Syne',sans-serif;font-size:16px;font-weight:700;margin-bottom:18px;">
+          <i class="fas fa-chart-line" style="color:var(--orange-400);margin-right:8px;"></i>Frequência nos Cultos
+        </h3>
+        <div class="chart-container" style="height:200px;">
+          <canvas id="attendanceChart"></canvas>
+        </div>
+      </div>
+      <div class="card">
+        <h3 style="font-family:'Syne',sans-serif;font-size:16px;font-weight:700;margin-bottom:18px;">
+          <i class="fas fa-chart-pie" style="color:var(--orange-400);margin-right:8px;"></i>Ministérios
+        </h3>
+        <div class="chart-container" style="height:200px;">
+          <canvas id="ministryChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+          <h3 style="font-family:'Syne',sans-serif;font-size:16px;font-weight:700;">Membros Recentes</h3>
+          <button class="btn btn-sm btn-secondary" onclick="navigate('members',document.querySelectorAll('.nav-item')[1])">Ver todos</button>
+        </div>
+        <div id="recentMembersList" style="display:flex;flex-direction:column;gap:10px;">
+          <p style="color:var(--text3);font-size:13px;text-align:center;padding:20px;">Nenhum membro cadastrado ainda</p>
+        </div>
+      </div>
+      <div class="card">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+          <h3 style="font-family:'Syne',sans-serif;font-size:16px;font-weight:700;">Visitas Recentes</h3>
+          <button class="btn btn-sm btn-secondary" onclick="navigate('visits',document.querySelectorAll('.nav-item')[5])">Ver todas</button>
+        </div>
+        <div id="recentVisitsList" style="display:flex;flex-direction:column;gap:10px;">
+          <p style="color:var(--text3);font-size:13px;text-align:center;padding:20px;">Nenhuma visita registrada ainda</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ════ MEMBROS ════ -->
+  <section class="page" id="page-members">
+    <div class="page-header">
+      <h1>Membros da Igreja</h1>
+      <p>Gerencie os membros cadastrados</p>
+    </div>
+    <div class="section-actions">
+      <div class="search-bar" style="max-width:280px;">
+        <i class="fas fa-search"></i>
+        <input type="text" placeholder="Buscar membro..." id="memberSearch" oninput="filterMembers()">
+      </div>
+      <button class="btn btn-primary" onclick="navigate('newmember',document.querySelectorAll('.nav-item')[2])">
+        <i class="fas fa-plus"></i> Novo Membro
+      </button>
+    </div>
+    <div class="card">
+      <div class="table-wrap">
+        <table id="membersTable">
+          <thead>
+            <tr>
+              <th>Nome</th><th>Ministério</th><th>Contato</th>
+              <th>Batismo</th><th>Estado Civil</th><th>Status</th><th>Ações</th>
+            </tr>
+          </thead>
+          <tbody id="membersTableBody">
+            <tr><td colspan="7" style="text-align:center;padding:32px;color:var(--text3);">
+              <i class="fas fa-users" style="font-size:32px;display:block;margin-bottom:10px;opacity:0.3;"></i>
+              Nenhum membro cadastrado
+            </td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ════ NOVO MEMBRO ════ -->
+  <section class="page" id="page-newmember">
+    <div class="page-header">
+      <h1>Cadastrar Membro</h1>
+      <p>Preencha os dados do novo membro</p>
+    </div>
+    <div class="card">
+      <div style="margin-bottom:20px;">
+        <span style="font-family:'Syne',sans-serif;font-size:15px;font-weight:700;color:var(--orange-400);">
+          <i class="fas fa-user"></i> Dados Pessoais
+        </span>
+      </div>
+      <div class="form-grid" style="margin-bottom:24px;">
+        <div class="form-group">
+          <label>Nome Completo *</label>
+          <input type="text" class="form-control" id="m_name" placeholder="Nome completo">
+        </div>
+        <div class="form-group">
+          <label>Data de Nascimento</label>
+          <input type="date" class="form-control" id="m_birth">
+        </div>
+        <div class="form-group">
+          <label>Telefone / WhatsApp</label>
+          <input type="tel" class="form-control" id="m_phone" placeholder="(11) 99999-9999">
+        </div>
+        <div class="form-group">
+          <label>E-mail</label>
+          <input type="email" class="form-control" id="m_email" placeholder="email@exemplo.com">
+        </div>
+        <div class="form-group">
+          <label>Estado Civil</label>
+          <select class="form-control" id="m_marital">
+            <option value="">Selecione</option>
+            <option>Solteiro(a)</option><option>Casado(a)</option>
+            <option>Divorciado(a)</option><option>Viúvo(a)</option><option>União Estável</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Tem Filhos?</label>
+          <select class="form-control" id="m_children">
+            <option value="">Selecione</option>
+            <option>Não</option><option>1 filho</option><option>2 filhos</option>
+            <option>3 filhos</option><option>4 ou mais</option>
+          </select>
+        </div>
+        <div class="form-group" style="grid-column:1/-1;">
+          <label>Endereço Completo</label>
+          <input type="text" class="form-control" id="m_address" placeholder="Rua, número, bairro, cidade">
+        </div>
+      </div>
+
+      <div style="margin-bottom:20px;padding-top:16px;border-top:1px solid var(--border);">
+        <span style="font-family:'Syne',sans-serif;font-size:15px;font-weight:700;color:var(--orange-400);">
+          <i class="fas fa-church"></i> Dados Eclesiásticos
+        </span>
+      </div>
+      <div class="form-grid" style="margin-bottom:24px;">
+        <div class="form-group">
+          <label>Data de Batismo</label>
+          <input type="date" class="form-control" id="m_baptism">
+        </div>
+        <div class="form-group">
+          <label>Ministério</label>
+          <select class="form-control" id="m_ministry">
+            <option value="">Selecione</option>
+            <option>Louvor e Adoração</option><option>Ensino Bíblico</option>
+            <option>Jovens</option><option>Crianças / EBD</option>
+            <option>Intercessão</option><option>Diaconato</option>
+            <option>Evangelismo</option><option>Administração</option>
+            <option>Audiovisual</option><option>Recepção</option><option>Sem ministério</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Função / Cargo</label>
+          <input type="text" class="form-control" id="m_role" placeholder="Ex: Diácono, Lider de Célula">
+        </div>
+        <div class="form-group">
+          <label>Status</label>
+          <select class="form-control" id="m_status">
+            <option>Ativo</option><option>Inativo</option><option>Afastado</option><option>Visitante</option>
+          </select>
+        </div>
+        <div class="form-group" style="grid-column:1/-1;">
+          <label>Observações</label>
+          <textarea class="form-control" id="m_notes" placeholder="Anotações pastorais, pedidos de oração, etc."></textarea>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:12px;flex-wrap:wrap;">
+        <button class="btn btn-primary" onclick="saveMember()">
+          <i class="fas fa-save"></i> Salvar Membro
+        </button>
+        <button class="btn btn-secondary" onclick="clearMemberForm()">
+          <i class="fas fa-times"></i> Limpar
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ════ FREQUÊNCIA ════ -->
+  <section class="page" id="page-attendance">
+    <div class="page-header">
+      <h1>Frequência nos Cultos</h1>
+      <p>Histórico de presença nos cultos</p>
+    </div>
+    <div class="grid-3" style="margin-bottom:24px;">
+      <div class="stat-card">
+        <div class="stat-icon green"><i class="fas fa-calendar-check"></i></div>
+        <div class="stat-value" id="totalCultosCount">0</div>
+        <div class="stat-label">Cultos Registrados</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon orange"><i class="fas fa-users"></i></div>
+        <div class="stat-value" id="avgAttendance">0</div>
+        <div class="stat-label">Média por Culto</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon blue"><i class="fas fa-arrow-up"></i></div>
+        <div class="stat-value" id="maxAttendance">0</div>
+        <div class="stat-label">Maior Culto</div>
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:20px;">
+      <h3 style="font-family:'Syne',sans-serif;font-size:16px;font-weight:700;margin-bottom:18px;">
+        <i class="fas fa-chart-bar" style="color:var(--orange-400);margin-right:8px;"></i>Histórico de Frequência
+      </h3>
+      <div style="height:240px;"><canvas id="attendanceChartFull"></canvas></div>
+    </div>
+    <div class="card">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:10px;">
+        <h3 style="font-family:'Syne',sans-serif;font-size:16px;font-weight:700;">Lista de Cultos</h3>
+        <button class="btn btn-primary btn-sm" onclick="navigate('newattendance',null)">
+          <i class="fas fa-plus"></i> Registrar Culto
+        </button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Data</th><th>Tipo</th><th>Tema/Mensagem</th><th>Presentes</th><th>Visitantes</th><th>Ações</th></tr></thead>
+          <tbody id="attendanceTableBody">
+            <tr><td colspan="6" style="text-align:center;padding:32px;color:var(--text3);">
+              <i class="fas fa-calendar" style="font-size:32px;display:block;margin-bottom:10px;opacity:0.3;"></i>
+              Nenhum culto registrado
+            </td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ════ REGISTRAR CULTO ════ -->
+  <section class="page" id="page-newattendance">
+    <div class="page-header">
+      <h1>Registrar Culto</h1>
+      <p>Registre a presença em um culto</p>
+    </div>
+    <div class="card">
+      <div class="form-grid" style="margin-bottom:24px;">
+        <div class="form-group">
+          <label>Data do Culto *</label>
+          <input type="date" class="form-control" id="c_date">
+        </div>
+        <div class="form-group">
+          <label>Tipo de Culto</label>
+          <select class="form-control" id="c_type">
+            <option>Culto Dominical (Manhã)</option>
+            <option>Culto Dominical (Noite)</option>
+            <option>Culto de Quarta</option>
+            <option>Culto de Jovens</option>
+            <option>Culto de Crianças</option>
+            <option>Culto Especial</option>
+            <option>Culto de Células</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Número de Presentes</label>
+          <input type="number" class="form-control" id="c_present" placeholder="0" min="0">
+        </div>
+        <div class="form-group">
+          <label>Visitantes</label>
+          <input type="number" class="form-control" id="c_visitors" placeholder="0" min="0">
+        </div>
+        <div class="form-group">
+          <label>Pregador / Pastor</label>
+          <input type="text" class="form-control" id="c_preacher" placeholder="Nome do pregador">
+        </div>
+        <div class="form-group">
+          <label>Oferta Arrecadada (R$)</label>
+          <input type="number" class="form-control" id="c_offering" placeholder="0,00" step="0.01">
+        </div>
+        <div class="form-group" style="grid-column:1/-1;">
+          <label>Tema / Mensagem</label>
+          <input type="text" class="form-control" id="c_theme" placeholder="Tema da mensagem pregada">
+        </div>
+        <div class="form-group" style="grid-column:1/-1;">
+          <label>Observações</label>
+          <textarea class="form-control" id="c_notes" placeholder="Decisões, conversões, pedidos de oração..."></textarea>
+        </div>
+      </div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;">
+        <button class="btn btn-primary" onclick="saveCulto()">
+          <i class="fas fa-save"></i> Salvar Culto
+        </button>
+        <button class="btn btn-secondary" onclick="clearCultoForm()">
+          <i class="fas fa-times"></i> Limpar
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ════ VISITAS ════ -->
+  <section class="page" id="page-visits">
+    <div class="page-header">
+      <h1>Visitas Pastorais</h1>
+      <p>Controle e acompanhamento de visitas</p>
+    </div>
+    <div class="section-actions">
+      <div class="search-bar" style="max-width:280px;">
+        <i class="fas fa-search"></i>
+        <input type="text" placeholder="Buscar visita..." id="visitSearch" oninput="filterVisits()">
+      </div>
+      <button class="btn btn-primary" onclick="navigate('newvisit',null)">
+        <i class="fas fa-plus"></i> Nova Visita
+      </button>
+    </div>
+    <div class="grid-2" style="margin-bottom:20px;">
+      <div class="card">
+        <h3 style="font-family:'Syne',sans-serif;font-size:16px;font-weight:700;margin-bottom:18px;">
+          <i class="fas fa-history" style="color:var(--orange-400);margin-right:8px;"></i>Timeline de Visitas
+        </h3>
+        <div class="timeline" id="visitsTimeline">
+          <p style="color:var(--text3);font-size:13px;text-align:center;padding:20px;">Nenhuma visita registrada</p>
+        </div>
+      </div>
+      <div class="card">
+        <h3 style="font-family:'Syne',sans-serif;font-size:16px;font-weight:700;margin-bottom:18px;">
+          <i class="fas fa-chart-bar" style="color:var(--orange-400);margin-right:8px;"></i>Visitas por Mês
+        </h3>
+        <div style="height:200px;"><canvas id="visitsChart"></canvas></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Data</th><th>Visitado</th><th>Endereço</th><th>Motivo</th><th>Status</th><th>Ações</th></tr></thead>
+          <tbody id="visitsTableBody">
+            <tr><td colspan="6" style="text-align:center;padding:32px;color:var(--text3);">
+              <i class="fas fa-map-marker-alt" style="font-size:32px;display:block;margin-bottom:10px;opacity:0.3;"></i>
+              Nenhuma visita registrada
+            </td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ════ NOVA VISITA ════ -->
+  <section class="page" id="page-newvisit">
+    <div class="page-header">
+      <h1>Registrar Visita Pastoral</h1>
+      <p>Registre uma visita realizada</p>
+    </div>
+    <div class="card">
+      <div class="form-grid" style="margin-bottom:24px;">
+        <div class="form-group">
+          <label>Data da Visita *</label>
+          <input type="date" class="form-control" id="v_date">
+        </div>
+        <div class="form-group">
+          <label>Pessoa Visitada *</label>
+          <input type="text" class="form-control" id="v_person" placeholder="Nome da pessoa" list="membersList">
+          <datalist id="membersList"></datalist>
+        </div>
+        <div class="form-group">
+          <label>Endereço</label>
+          <input type="text" class="form-control" id="v_address" placeholder="Endereço da visita">
+        </div>
+        <div class="form-group">
+          <label>Motivo da Visita</label>
+          <select class="form-control" id="v_reason">
+            <option>Acompanhamento espiritual</option>
+            <option>Doença / Enfermidade</option>
+            <option>Luto / Perda</option>
+            <option>Aconselhamento</option>
+            <option>Integração de membro</option>
+            <option>Ausência no culto</option>
+            <option>Crise familiar</option>
+            <option>Evangelismo</option>
+            <option>Outros</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Pastor / Visitante</label>
+          <input type="text" class="form-control" id="v_pastor" placeholder="Nome do pastor/visitante">
+        </div>
+        <div class="form-group">
+          <label>Status</label>
+          <select class="form-control" id="v_status">
+            <option>Realizada</option><option>Agendada</option><option>Cancelada</option>
+          </select>
+        </div>
+        <div class="form-group" style="grid-column:1/-1;">
+          <label>Relato da Visita</label>
+          <textarea class="form-control" id="v_notes" placeholder="Descreva como foi a visita, pedidos de oração, necessidades..."></textarea>
+        </div>
+        <div class="form-group" style="grid-column:1/-1;">
+          <label>Próximos Passos</label>
+          <input type="text" class="form-control" id="v_next" placeholder="Ações de acompanhamento necessárias">
+        </div>
+      </div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;">
+        <button class="btn btn-primary" onclick="saveVisit()">
+          <i class="fas fa-save"></i> Salvar Visita
+        </button>
+        <button class="btn btn-secondary" onclick="clearVisitForm()">
+          <i class="fas fa-times"></i> Limpar
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ════ RELATÓRIOS ════ -->
+  <section class="page" id="page-reports">
+    <div class="page-header">
+      <h1>Relatórios e Análises</h1>
+      <p>Visualize dados consolidados da igreja</p>
+    </div>
+    <div class="grid-3" style="margin-bottom:24px;">
+      <div class="card">
+        <h3 style="font-family:'Syne',sans-serif;font-size:15px;font-weight:700;margin-bottom:16px;">
+          <i class="fas fa-venus-mars" style="color:var(--orange-400);margin-right:8px;"></i>Por Gênero
+        </h3>
+        <div style="height:160px;"><canvas id="genderChart"></canvas></div>
+      </div>
+      <div class="card">
+        <h3 style="font-family:'Syne',sans-serif;font-size:15px;font-weight:700;margin-bottom:16px;">
+          <i class="fas fa-heart" style="color:var(--orange-400);margin-right:8px;"></i>Estado Civil
+        </h3>
+        <div style="height:160px;"><canvas id="maritalChart"></canvas></div>
+      </div>
+      <div class="card">
+        <h3 style="font-family:'Syne',sans-serif;font-size:15px;font-weight:700;margin-bottom:16px;">
+          <i class="fas fa-child" style="color:var(--orange-400);margin-right:8px;"></i>Com Filhos
+        </h3>
+        <div style="height:160px;"><canvas id="childrenChart"></canvas></div>
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:20px;">
+      <h3 style="font-family:'Syne',sans-serif;font-size:16px;font-weight:700;margin-bottom:18px;">
+        <i class="fas fa-chart-area" style="color:var(--orange-400);margin-right:8px;"></i>Evolução de Membros e Visitas
+      </h3>
+      <div style="height:240px;"><canvas id="growthChart"></canvas></div>
+    </div>
+    <div class="card">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+        <h3 style="font-family:'Syne',sans-serif;font-size:16px;font-weight:700;">Resumo por Ministério</h3>
+        <button class="btn btn-sm btn-secondary" onclick="exportData()"><i class="fas fa-download"></i> Exportar</button>
+      </div>
+      <div id="ministryReport" style="display:grid;gap:10px;"></div>
+    </div>
+  </section>
+
+  <!-- ════ CONFIGURAÇÕES ════ -->
+  <section class="page" id="page-config">
+    <div class="page-header">
+      <h1>Configurações</h1>
+      <p>Personalize o sistema conforme a sua necessidade</p>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <div class="config-section">
+          <h3>Dados da Igreja</h3>
+          <div style="display:flex;flex-direction:column;gap:14px;">
+            <div class="form-group">
+              <label>Nome da Igreja</label>
+              <input type="text" class="form-control" id="cfg_churchName" placeholder="Ex: Igreja Batista Central" oninput="updateChurchName()">
+            </div>
+            <div class="form-group">
+              <label>Pastor(a) Responsável</label>
+              <input type="text" class="form-control" id="cfg_pastor" placeholder="Nome do pastor">
+            </div>
+            <div class="form-group">
+              <label>Endereço da Igreja</label>
+              <input type="text" class="form-control" id="cfg_churchAddress" placeholder="Endereço completo">
+            </div>
+            <div class="form-group">
+              <label>Telefone</label>
+              <input type="tel" class="form-control" id="cfg_churchPhone" placeholder="(11) 99999-9999">
+            </div>
+            <button class="btn btn-primary" onclick="saveConfig()">
+              <i class="fas fa-save"></i> Salvar Dados
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="config-section">
+          <h3>Aparência</h3>
+          <div class="config-row">
+            <div class="config-label">
+              <h4>Modo Escuro</h4>
+              <p>Alterna entre tema claro e escuro</p>
+            </div>
+            <label class="toggle">
+              <input type="checkbox" id="darkModeToggle" onchange="toggleTheme()" checked>
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+          <div class="config-row">
+            <div class="config-label">
+              <h4>Cor Principal</h4>
+              <p>Escolha a cor do sistema</p>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <div onclick="setColor('#f97316')" style="width:28px;height:28px;border-radius:50%;background:#f97316;cursor:pointer;border:3px solid white;"></div>
+              <div onclick="setColor('#3b82f6')" style="width:28px;height:28px;border-radius:50%;background:#3b82f6;cursor:pointer;border:2px solid transparent;"></div>
+              <div onclick="setColor('#22c55e')" style="width:28px;height:28px;border-radius:50%;background:#22c55e;cursor:pointer;border:2px solid transparent;"></div>
+              <div onclick="setColor('#a855f7')" style="width:28px;height:28px;border-radius:50%;background:#a855f7;cursor:pointer;border:2px solid transparent;"></div>
+              <input type="color" class="input-color" id="customColor" oninput="setColor(this.value)" title="Cor personalizada" value="#f97316">
+            </div>
+          </div>
+          <div class="config-row">
+            <div class="config-label">
+              <h4>Salvar automaticamente</h4>
+              <p>Salva os dados ao preencher</p>
+            </div>
+            <label class="toggle">
+              <input type="checkbox" id="autoSaveToggle" checked>
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="config-section">
+          <h3>Dados do Sistema</h3>
+          <div class="config-row">
+            <div class="config-label">
+              <h4>Exportar todos os dados</h4>
+              <p>Baixar backup em JSON</p>
+            </div>
+            <button class="btn btn-sm btn-secondary" onclick="backupData()">
+              <i class="fas fa-download"></i> Backup
+            </button>
+          </div>
+          <div class="config-row">
+            <div class="config-label">
+              <h4>Importar dados</h4>
+              <p>Restaurar de um backup</p>
+            </div>
+            <label class="btn btn-sm btn-secondary" style="cursor:pointer;">
+              <i class="fas fa-upload"></i> Importar
+              <input type="file" accept=".json" style="display:none" onchange="importData(this)">
+            </label>
+          </div>
+          <div class="config-row">
+            <div class="config-label">
+              <h4 style="color:#f87171;">Limpar todos os dados</h4>
+              <p>Apaga permanentemente todos os registros</p>
+            </div>
+            <button class="btn btn-sm btn-danger" onclick="confirmClear()">
+              <i class="fas fa-trash"></i> Limpar
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- FAB -->
+<button class="fab" id="mainFab" title="Ação Rápida" onclick="showQuickAction()">
+  <i class="fas fa-plus"></i>
+</button>
+
+<!-- TOAST CONTAINER -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal" id="modal">
+    <div class="modal-header">
+      <h3 id="modalTitle">Título</h3>
+      <button class="btn-icon" onclick="closeModal()"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-footer" id="modalFooter"></div>
+  </div>
+</div>
+
+<!-- ══════════════ SCRIPTS ══════════════ -->
+<script>
+/* ─────────── STATE ─────────── */
+let state = {
+  members: [],
+  cultos: [],
+  visits: [],
+  config: { churchName: 'Igreja Batista', pastor: '', address: '', phone: '', darkMode: true }
+};
+
+/* ─────────── INIT ─────────── */
+function init() {
+  const saved = localStorage.getItem('pastoral_data');
+  if (saved) { try { state = JSON.parse(saved); } catch(e){} }
+  // Set today's date on forms
+  const today = new Date().toISOString().split('T')[0];
+  document.querySelectorAll('input[type=date]').forEach(d => { if(!d.value) d.value = today; });
+  // Load config UI
+  if(state.config.churchName) document.getElementById('cfg_churchName').value = state.config.churchName;
+  if(state.config.pastor) document.getElementById('cfg_pastor').value = state.config.pastor;
+  if(state.config.address) document.getElementById('cfg_churchAddress').value = state.config.address;
+  if(state.config.phone) document.getElementById('cfg_churchPhone').value = state.config.phone;
+  updateChurchName();
+  document.getElementById('darkModeToggle').checked = state.config.darkMode !== false;
+  document.documentElement.setAttribute('data-theme', state.config.darkMode === false ? 'light' : 'dark');
+  updateDashboard();
+  updateMembersTable();
+  updateAttendanceTable();
+  updateVisitsTable();
+  updateDatalist();
+  renderReports();
+  updateBadge();
+  renderCharts();
+  updateGreeting();
+}
+
+/* ─────────── SAVE ─────────── */
+function save() { localStorage.setItem('pastoral_data', JSON.stringify(state)); }
+
+/* ─────────── NAVIGATE ─────────── */
+function navigate(page, navEl) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  if(navEl) navEl.classList.add('active');
+  const titles = {
+    dashboard:'Dashboard Pastoral', members:'Membros', newmember:'Novo Membro',
+    attendance:'Frequência', newattendance:'Registrar Culto',
+    visits:'Visitas Pastorais', newvisit:'Nova Visita',
+    reports:'Relatórios', config:'Configurações'
+  };
+  const spans = { dashboard:'Pastoral', members:'', newmember:'', attendance:'', newattendance:'',
+    visits:'', newvisit:'', reports:'', config:'' };
+  document.getElementById('pageTitle').innerHTML = titles[page] + (spans[page] ? ` <span>${spans[page]}</span>` : '');
+  if(page === 'dashboard') updateDashboard(), renderCharts();
+  if(page === 'attendance') renderAttendanceChartFull();
+  if(page === 'visits') renderVisitsChart();
+  if(page === 'reports') renderReports(), renderReportCharts();
+  closeSidebar();
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+/* ─────────── SIDEBAR ─────────── */
+function toggleSidebar() {
+  const s = document.getElementById('sidebar');
+  const o = document.getElementById('mobileOverlay');
+  s.classList.toggle('open');
+  o.classList.toggle('show');
+}
+function closeSidebar() {
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('mobileOverlay').classList.remove('show');
+}
+
+/* ─────────── THEME ─────────── */
+function toggleTheme() {
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  const newTheme = isDark ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', newTheme);
+  document.getElementById('themeLabel').textContent = isDark ? 'Modo Escuro' : 'Modo Claro';
+  document.getElementById('darkModeToggle').checked = !isDark;
+  state.config.darkMode = !isDark;
+  save();
+  setTimeout(renderCharts, 100);
+}
+
+/* ─────────── COLOR ─────────── */
+function setColor(hex) {
+  const r = document.documentElement;
+  // Generate palette from hex
+  r.style.setProperty('--orange-400', hex);
+  r.style.setProperty('--orange-500', hex);
+  r.style.setProperty('--orange-600', shadeColor(hex, -20));
+  r.style.setProperty('--orange-700', shadeColor(hex, -40));
+  document.getElementById('customColor').value = hex;
+}
+function shadeColor(c, p) {
+  const n=parseInt(c.slice(1),16),R=n>>16,G=(n>>8)&0xff,B=n&0xff;
+  return '#'+[R,G,B].map(x=>Math.max(0,Math.min(255,x+p)).toString(16).padStart(2,'0')).join('');
+}
+
+/* ─────────── TOAST ─────────── */
+function showToast(msg, type='success') {
+  const icons = {success:'fa-check-circle', error:'fa-exclamation-circle', info:'fa-info-circle'};
+  const c = document.getElementById('toastContainer');
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.innerHTML = `<i class="fas ${icons[type]}"></i> ${msg}`;
+  c.appendChild(t);
+  setTimeout(() => t.classList.add('show'), 50);
+  setTimeout(() => { t.classList.remove('show'); setTimeout(()=>t.remove(), 400); }, 3000);
+}
+
+/* ─────────── MODAL ─────────── */
+function openModal(title, body, footer='') {
+  document.getElementById('modalTitle').textContent = title;
+  document.getElementById('modalBody').innerHTML = body;
+  document.getElementById('modalFooter').innerHTML = footer;
+  document.getElementById('modalOverlay').classList.add('open');
+}
+function closeModal() { document.getElementById('modalOverlay').classList.remove('open'); }
+
+/* ─────────── MEMBERS ─────────── */
+function saveMember() {
+  const name = document.getElementById('m_name').value.trim();
+  if(!name) { showToast('Informe o nome do membro','error'); return; }
+  const member = {
+    id: Date.now(),
+    name, birth: document.getElementById('m_birth').value,
+    phone: document.getElementById('m_phone').value,
+    email: document.getElementById('m_email').value,
+    address: document.getElementById('m_address').value,
+    marital: document.getElementById('m_marital').value,
+    children: document.getElementById('m_children').value,
+    baptism: document.getElementById('m_baptism').value,
+    ministry: document.getElementById('m_ministry').value,
+    role: document.getElementById('m_role').value,
+    status: document.getElementById('m_status').value,
+    notes: document.getElementById('m_notes').value,
+    createdAt: new Date().toISOString()
+  };
+  state.members.push(member);
+  save();
+  updateMembersTable();
+  updateDatalist();
+  updateBadge();
+  showToast(`Membro "${name}" cadastrado com sucesso!`);
+  clearMemberForm();
+  navigate('members', document.querySelectorAll('.nav-item')[1]);
+}
+function clearMemberForm() {
+  ['m_name','m_birth','m_phone','m_email','m_address','m_marital','m_children',
+   'm_baptism','m_ministry','m_role','m_notes'].forEach(id => {
+    const el = document.getElementById(id);
+    if(el) el.value = '';
+  });
+  document.getElementById('m_status').value = 'Ativo';
+}
+function updateMembersTable() {
+  const tbody = document.getElementById('membersTableBody');
+  if(!state.members.length) {
+    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:32px;color:var(--text3);">
+      <i class="fas fa-users" style="font-size:32px;display:block;margin-bottom:10px;opacity:0.3;"></i>
+      Nenhum membro cadastrado</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = state.members.map(m => `
+    <tr>
+      <td><div style="display:flex;align-items:center;gap:10px;">
+        <div class="member-avatar" style="width:32px;height:32px;font-size:12px;">${m.name.charAt(0)}</div>
+        <div><strong>${m.name}</strong>${m.role?`<div style="font-size:11px;color:var(--text3)">${m.role}</div>`:''}</div>
+      </div></td>
+      <td><span class="badge badge-orange">${m.ministry||'—'}</span></td>
+      <td><span style="font-size:13px;">${m.phone||'—'}</span></td>
+      <td><span style="font-size:13px;">${m.baptism ? formatDate(m.baptism) : '—'}</span></td>
+      <td><span style="font-size:13px;">${m.marital||'—'}</span></td>
+      <td><span class="badge ${m.status==='Ativo'?'badge-green':m.status==='Visitante'?'badge-blue':'badge-gray'}">${m.status}</span></td>
+      <td>
+        <button class="btn btn-sm btn-secondary" onclick="viewMember(${m.id})" title="Ver"><i class="fas fa-eye"></i></button>
+        <button class="btn btn-sm btn-danger" onclick="deleteMember(${m.id})" title="Excluir" style="margin-left:6px;"><i class="fas fa-trash"></i></button>
+      </td>
+    </tr>`).join('');
+}
+function filterMembers() {
+  const q = document.getElementById('memberSearch').value.toLowerCase();
+  document.querySelectorAll('#membersTableBody tr').forEach(tr => {
+    tr.style.display = tr.textContent.toLowerCase().includes(q) ? '' : 'none';
+  });
+}
+function viewMember(id) {
+  const m = state.members.find(x => x.id === id);
+  if(!m) return;
+  openModal(`👤 ${m.name}`, `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;font-size:14px;">
+      <div><strong>Nascimento:</strong><br>${m.birth ? formatDate(m.birth) : '—'}</div>
+      <div><strong>Telefone:</strong><br>${m.phone||'—'}</div>
+      <div><strong>E-mail:</strong><br>${m.email||'—'}</div>
+      <div><strong>Estado Civil:</strong><br>${m.marital||'—'}</div>
+      <div><strong>Filhos:</strong><br>${m.children||'—'}</div>
+      <div><strong>Batismo:</strong><br>${m.baptism ? formatDate(m.baptism) : '—'}</div>
+      <div><strong>Ministério:</strong><br>${m.ministry||'—'}</div>
+      <div><strong>Função:</strong><br>${m.role||'—'}</div>
+      <div style="grid-column:1/-1;"><strong>Endereço:</strong><br>${m.address||'—'}</div>
+      <div style="grid-column:1/-1;"><strong>Observações:</strong><br>${m.notes||'—'}</div>
+    </div>`,
+    `<button class="btn btn-secondary" onclick="closeModal()">Fechar</button>
+     <button class="btn btn-danger" onclick="deleteMember(${id});closeModal()"><i class="fas fa-trash"></i> Excluir</button>`);
+}
+function deleteMember(id) {
+  if(!confirm('Deseja excluir este membro?')) return;
+  state.members = state.members.filter(m => m.id !== id);
+  save(); updateMembersTable(); updateDatalist(); updateBadge(); updateDashboard();
+  showToast('Membro removido','error');
+}
+function updateDatalist() {
+  const dl = document.getElementById('membersList');
+  if(dl) dl.innerHTML = state.members.map(m => `<option value="${m.name}">`).join('');
+}
+function updateBadge() {
+  document.getElementById('membersBadge').textContent = state.members.length;
+}
+
+/* ─────────── CULTOS ─────────── */
+function saveCulto() {
+  const date = document.getElementById('c_date').value;
+  const present = parseInt(document.getElementById('c_present').value)||0;
+  if(!date) { showToast('Informe a data do culto','error'); return; }
+  const culto = {
+    id: Date.now(), date,
+    type: document.getElementById('c_type').value,
+    present, visitors: parseInt(document.getElementById('c_visitors').value)||0,
+    preacher: document.getElementById('c_preacher').value,
+    offering: parseFloat(document.getElementById('c_offering').value)||0,
+    theme: document.getElementById('c_theme').value,
+    notes: document.getElementById('c_notes').value
+  };
+  state.cultos.push(culto);
+  state.cultos.sort((a,b)=>new Date(b.date)-new Date(a.date));
+  save(); updateAttendanceTable(); updateDashboard();
+  showToast(`Culto de ${formatDate(date)} registrado!`);
+  clearCultoForm();
+  navigate('attendance', document.querySelectorAll('.nav-item')[3]);
+}
+function clearCultoForm() {
+  ['c_present','c_visitors','c_preacher','c_offering','c_theme','c_notes'].forEach(id => {
+    const el = document.getElementById(id); if(el) el.value='';
+  });
+  document.getElementById('c_date').value = new Date().toISOString().split('T')[0];
+}
+function updateAttendanceTable() {
+  const tbody = document.getElementById('attendanceTableBody');
+  const countEl = document.getElementById('totalCultosCount');
+  const avgEl = document.getElementById('avgAttendance');
+  const maxEl = document.getElementById('maxAttendance');
+  if(countEl) countEl.textContent = state.cultos.length;
+  if(avgEl && state.cultos.length) avgEl.textContent = Math.round(state.cultos.reduce((a,c)=>a+c.present,0)/state.cultos.length);
+  if(maxEl && state.cultos.length) maxEl.textContent = Math.max(...state.cultos.map(c=>c.present));
+  if(!state.cultos.length) {
+    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:32px;color:var(--text3);">
+      <i class="fas fa-calendar" style="font-size:32px;display:block;margin-bottom:10px;opacity:0.3;"></i>
+      Nenhum culto registrado</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = state.cultos.map(c => `
+    <tr>
+      <td>${formatDate(c.date)}</td>
+      <td><span class="badge badge-blue">${c.type}</span></td>
+      <td style="font-size:13px;">${c.theme||'—'}</td>
+      <td><strong style="color:var(--orange-400);">${c.present}</strong></td>
+      <td>${c.visitors}</td>
+      <td><button class="btn btn-sm btn-danger" onclick="deleteCulto(${c.id})"><i class="fas fa-trash"></i></button></td>
+    </tr>`).join('');
+}
+function deleteCulto(id) {
+  if(!confirm('Excluir este culto?')) return;
+  state.cultos = state.cultos.filter(c => c.id !== id);
+  save(); updateAttendanceTable(); updateDashboard();
+  showToast('Culto removido','error');
+}
+
+/* ─────────── VISITS ─────────── */
+function saveVisit() {
+  const date = document.getElementById('v_date').value;
+  const person = document.getElementById('v_person').value.trim();
+  if(!date||!person) { showToast('Informe a data e pessoa visitada','error'); return; }
+  const visit = {
+    id: Date.now(), date, person,
+    address: document.getElementById('v_address').value,
+    reason: document.getElementById('v_reason').value,
+    pastor: document.getElementById('v_pastor').value,
+    status: document.getElementById('v_status').value,
+    notes: document.getElementById('v_notes').value,
+    next: document.getElementById('v_next').value
+  };
+  state.visits.push(visit);
+  state.visits.sort((a,b)=>new Date(b.date)-new Date(a.date));
+  save(); updateVisitsTable(); updateDashboard();
+  showToast(`Visita a "${person}" registrada!`);
+  clearVisitForm();
+  navigate('visits', document.querySelectorAll('.nav-item')[5]);
+}
+function clearVisitForm() {
+  ['v_person','v_address','v_pastor','v_notes','v_next'].forEach(id => {
+    const el = document.getElementById(id); if(el) el.value='';
+  });
+  document.getElementById('v_date').value = new Date().toISOString().split('T')[0];
+}
+function updateVisitsTable() {
+  const tbody = document.getElementById('visitsTableBody');
+  const timeline = document.getElementById('visitsTimeline');
+  if(!state.visits.length) {
+    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:32px;color:var(--text3);">
+      <i class="fas fa-map-marker-alt" style="font-size:32px;display:block;margin-bottom:10px;opacity:0.3;"></i>
+      Nenhuma visita registrada</td></tr>`;
+    if(timeline) timeline.innerHTML = `<p style="color:var(--text3);font-size:13px;text-align:center;padding:20px;">Nenhuma visita registrada</p>`;
+    return;
+  }
+  tbody.innerHTML = state.visits.map(v => `
+    <tr>
+      <td>${formatDate(v.date)}</td>
+      <td><strong>${v.person}</strong></td>
+      <td style="font-size:12px;">${v.address||'—'}</td>
+      <td style="font-size:13px;">${v.reason}</td>
+      <td><span class="badge ${v.status==='Realizada'?'badge-green':v.status==='Agendada'?'badge-orange':'badge-red'}">${v.status}</span></td>
+      <td>
+        <button class="btn btn-sm btn-secondary" onclick="viewVisit(${v.id})"><i class="fas fa-eye"></i></button>
+        <button class="btn btn-sm btn-danger" onclick="deleteVisit(${v.id})" style="margin-left:6px;"><i class="fas fa-trash"></i></button>
+      </td>
+    </tr>`).join('');
+  if(timeline) {
+    const icons = {Realizada:'fa-check', Agendada:'fa-clock', Cancelada:'fa-times'};
+    timeline.innerHTML = state.visits.slice(0,5).map(v => `
+      <div class="timeline-item">
+        <div class="timeline-dot"><i class="fas ${icons[v.status]||'fa-map-marker'}"></i></div>
+        <div class="timeline-content">
+          <h4>${v.person}</h4>
+          <p>${v.reason}</p>
+          <div class="meta">
+            <span><i class="fas fa-calendar" style="margin-right:4px;"></i>${formatDate(v.date)}</span>
+            ${v.pastor?`<span><i class="fas fa-user" style="margin-right:4px;"></i>${v.pastor}</span>`:''}
+          </div>
+        </div>
+      </div>`).join('');
+  }
+}
+function filterVisits() {
+  const q = document.getElementById('visitSearch').value.toLowerCase();
+  document.querySelectorAll('#visitsTableBody tr').forEach(tr => {
+    tr.style.display = tr.textContent.toLowerCase().includes(q) ? '' : 'none';
+  });
+}
+function viewVisit(id) {
+  const v = state.visits.find(x => x.id === id);
+  if(!v) return;
+  openModal(`🚪 Visita — ${v.person}`, `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;font-size:14px;">
+      <div><strong>Data:</strong><br>${formatDate(v.date)}</div>
+      <div><strong>Status:</strong><br>${v.status}</div>
+      <div><strong>Motivo:</strong><br>${v.reason}</div>
+      <div><strong>Pastor:</strong><br>${v.pastor||'—'}</div>
+      <div style="grid-column:1/-1;"><strong>Endereço:</strong><br>${v.address||'—'}</div>
+      <div style="grid-column:1/-1;"><strong>Relato:</strong><br>${v.notes||'—'}</div>
+      <div style="grid-column:1/-1;"><strong>Próximos Passos:</strong><br>${v.next||'—'}</div>
+    </div>`,
+    `<button class="btn btn-secondary" onclick="closeModal()">Fechar</button>
+     <button class="btn btn-danger" onclick="deleteVisit(${id});closeModal()"><i class="fas fa-trash"></i> Excluir</button>`);
+}
+function deleteVisit(id) {
+  if(!confirm('Excluir esta visita?')) return;
+  state.visits = state.visits.filter(v => v.id !== id);
+  save(); updateVisitsTable(); updateDashboard();
+  showToast('Visita removida','error');
+}
+
+/* ─────────── DASHBOARD ─────────── */
+function updateDashboard() {
+  document.getElementById('statMembers').textContent = state.members.length;
+  document.getElementById('statVisits').textContent = state.visits.length;
+  document.getElementById('statCultos').textContent = state.cultos.length;
+  const lastCulto = state.cultos[0];
+  document.getElementById('statLastCulto').textContent = lastCulto ? lastCulto.present : 0;
+  if(lastCulto) document.getElementById('statCultoChange').textContent = formatDate(lastCulto.date);
+  // Recent members
+  const recentEl = document.getElementById('recentMembersList');
+  const recent = state.members.slice(-4).reverse();
+  if(recent.length) {
+    recentEl.innerHTML = recent.map(m => `
+      <div class="member-card" onclick="navigate('members',document.querySelectorAll('.nav-item')[1])">
+        <div class="member-avatar">${m.name.charAt(0)}</div>
+        <div class="member-info">
+          <h4>${m.name}</h4>
+          <p>${m.ministry||m.status||'Membro'}</p>
+        </div>
+        <span class="badge ${m.status==='Ativo'?'badge-green':'badge-gray'}">${m.status}</span>
+      </div>`).join('');
+  } else {
+    recentEl.innerHTML = `<p style="color:var(--text3);font-size:13px;text-align:center;padding:20px;">Nenhum membro cadastrado ainda</p>`;
+  }
+  // Recent visits
+  const visitsEl = document.getElementById('recentVisitsList');
+  const recentV = state.visits.slice(0,4);
+  if(recentV.length) {
+    visitsEl.innerHTML = recentV.map(v => `
+      <div class="member-card" onclick="navigate('visits',document.querySelectorAll('.nav-item')[5])">
+        <div class="member-avatar" style="background:linear-gradient(135deg,#3b82f6,#1d4ed8);">${v.person.charAt(0)}</div>
+        <div class="member-info">
+          <h4>${v.person}</h4>
+          <p>${v.reason} · ${formatDate(v.date)}</p>
+        </div>
+        <span class="badge ${v.status==='Realizada'?'badge-green':v.status==='Agendada'?'badge-orange':'badge-red'}">${v.status}</span>
+      </div>`).join('');
+  } else {
+    visitsEl.innerHTML = `<p style="color:var(--text3);font-size:13px;text-align:center;padding:20px;">Nenhuma visita registrada ainda</p>`;
+  }
+}
+
+/* ─────────── CHARTS ─────────── */
+let charts = {};
+function getChartDefaults() {
+  const isDark = document.documentElement.getAttribute('data-theme') !== 'light';
+  return {
+    textColor: isDark ? '#a09fa8' : '#5a5753',
+    gridColor: isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)',
+  };
+}
+function destroyChart(id) { if(charts[id]) { charts[id].destroy(); delete charts[id]; } }
+
+function renderCharts() {
+  renderAttendanceChart();
+  renderMinistryChart();
+}
+function renderAttendanceChart() {
+  destroyChart('attendance');
+  const ctx = document.getElementById('attendanceChart');
+  if(!ctx) return;
+  const {textColor, gridColor} = getChartDefaults();
+  const last8 = state.cultos.slice(0,8).reverse();
+  charts['attendance'] = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: last8.map(c => formatDate(c.date).slice(0,5)),
+      datasets: [{
+        label: 'Presentes',
+        data: last8.map(c => c.present),
+        borderColor: '#f97316',
+        backgroundColor: 'rgba(249,115,22,0.1)',
+        fill: true, tension: 0.4, pointBackgroundColor: '#f97316',
+        pointRadius: 4, borderWidth: 2
+      }]
+    },
+    options: { responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks:{color:textColor, font:{size:11}}, grid:{color:gridColor} },
+        y: { ticks:{color:textColor, font:{size:11}}, grid:{color:gridColor}, beginAtZero: true }
+      }
+    }
+  });
+}
+function renderMinistryChart() {
+  destroyChart('ministry');
+  const ctx = document.getElementById('ministryChart');
+  if(!ctx) return;
+  const {textColor} = getChartDefaults();
+  const counts = {};
+  state.members.forEach(m => { const k = m.ministry||'Sem ministério'; counts[k] = (counts[k]||0)+1; });
+  const labels = Object.keys(counts);
+  const colors = ['#f97316','#fb923c','#fdba74','#3b82f6','#60a5fa','#22c55e','#a855f7','#f43f5e'];
+  if(!labels.length) {
+    ctx.parentElement.innerHTML = '<p style="text-align:center;color:var(--text3);padding:40px 0;font-size:13px;">Sem dados disponíveis</p>';
+    return;
+  }
+  charts['ministry'] = new Chart(ctx, {
+    type: 'doughnut',
+    data: { labels, datasets: [{ data: labels.map(l=>counts[l]), backgroundColor: colors, borderWidth: 0 }] },
+    options: { responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'right', labels: { color: textColor, font: {size:11}, boxWidth: 12 } }
+      }
+    }
+  });
+}
+function renderAttendanceChartFull() {
+  destroyChart('attendanceFull');
+  const ctx = document.getElementById('attendanceChartFull');
+  if(!ctx) return;
+  const {textColor, gridColor} = getChartDefaults();
+  const sorted = [...state.cultos].sort((a,b)=>new Date(a.date)-new Date(b.date));
+  charts['attendanceFull'] = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: sorted.map(c => formatDate(c.date).slice(0,5)),
+      datasets: [{
+        label: 'Presentes',
+        data: sorted.map(c=>c.present),
+        backgroundColor: 'rgba(249,115,22,0.7)',
+        borderColor: '#f97316', borderWidth: 1, borderRadius: 6
+      },{
+        label: 'Visitantes',
+        data: sorted.map(c=>c.visitors),
+        backgroundColor: 'rgba(59,130,246,0.6)',
+        borderColor: '#3b82f6', borderWidth: 1, borderRadius: 6
+      }]
+    },
+    options: { responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{labels:{color:textColor,font:{size:11}}}},
+      scales:{
+        x:{ticks:{color:textColor,font:{size:11}},grid:{color:gridColor}},
+        y:{ticks:{color:textColor,font:{size:11}},grid:{color:gridColor},beginAtZero:true}
+      }
+    }
+  });
+}
+function renderVisitsChart() {
+  destroyChart('visits');
+  const ctx = document.getElementById('visitsChart');
+  if(!ctx) return;
+  const {textColor,gridColor} = getChartDefaults();
+  const months = {};
+  state.visits.forEach(v => {
+    const m = v.date.slice(0,7); months[m] = (months[m]||0)+1;
+  });
+  const sorted = Object.keys(months).sort().slice(-6);
+  charts['visits'] = new Chart(ctx, {
+    type:'bar',
+    data:{
+      labels: sorted.map(m => m.slice(5)+'/'+m.slice(2,4)),
+      datasets:[{
+        label:'Visitas', data:sorted.map(m=>months[m]),
+        backgroundColor:'rgba(249,115,22,0.7)', borderColor:'#f97316',
+        borderWidth:1, borderRadius:6
+      }]
+    },
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{x:{ticks:{color:textColor,font:{size:11}},grid:{color:gridColor}},
+              y:{ticks:{color:textColor,font:{size:11}},grid:{color:gridColor},beginAtZero:true}}
+    }
+  });
+}
+function renderReportCharts() {
+  // Gender
+  destroyChart('gender');
+  const gc = document.getElementById('genderChart');
+  const {textColor} = getChartDefaults();
+  if(gc) {
+    charts['gender'] = new Chart(gc, {
+      type:'doughnut',
+      data:{labels:['Masculino','Feminino','Outro'],
+        datasets:[{data:[
+          state.members.filter(m=>m.gender==='M').length||Math.floor(state.members.length*0.45),
+          state.members.filter(m=>m.gender==='F').length||Math.ceil(state.members.length*0.55),
+          0],backgroundColor:['#3b82f6','#f43f5e','#a855f7'],borderWidth:0}]},
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:textColor,font:{size:10}}}}}
+    });
+  }
+  // Marital
+  destroyChart('marital');
+  const mc = document.getElementById('maritalChart');
+  if(mc) {
+    const mstats={};
+    state.members.forEach(m=>{const k=m.marital||'Não informado';mstats[k]=(mstats[k]||0)+1;});
+    const ml=Object.keys(mstats);
+    charts['marital'] = new Chart(mc, {
+      type:'pie',
+      data:{labels:ml.length?ml:['Sem dados'],datasets:[{data:ml.length?ml.map(l=>mstats[l]):[1],
+        backgroundColor:['#f97316','#3b82f6','#22c55e','#a855f7','#f43f5e'],borderWidth:0}]},
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:textColor,font:{size:10}}}}}
+    });
+  }
+  // Children
+  destroyChart('children');
+  const cc = document.getElementById('childrenChart');
+  if(cc) {
+    const cs={'Não':0,'Sim':0,'Não informado':0};
+    state.members.forEach(m=>{
+      if(!m.children||m.children==='Não informado') cs['Não informado']++;
+      else if(m.children==='Não') cs['Não']++;
+      else cs['Sim']++;
+    });
+    charts['children'] = new Chart(cc, {
+      type:'doughnut',
+      data:{labels:Object.keys(cs),datasets:[{data:Object.values(cs),backgroundColor:['#22c55e','#f97316','#6b7280'],borderWidth:0}]},
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:textColor,font:{size:10}}}}}
+    });
+  }
+  // Growth
+  destroyChart('growth');
+  const grc = document.getElementById('growthChart');
+  if(grc && state.cultos.length > 0) {
+    const {gridColor} = getChartDefaults();
+    const sorted=[...state.cultos].sort((a,b)=>new Date(a.date)-new Date(b.date)).slice(-10);
+    charts['growth'] = new Chart(grc, {
+      type:'line',
+      data:{
+        labels:sorted.map(c=>formatDate(c.date).slice(0,5)),
+        datasets:[
+          {label:'Presentes',data:sorted.map(c=>c.present),borderColor:'#f97316',
+           backgroundColor:'rgba(249,115,22,0.08)',fill:true,tension:0.4,pointRadius:3},
+          {label:'Visitantes',data:sorted.map(c=>c.visitors),borderColor:'#3b82f6',
+           backgroundColor:'rgba(59,130,246,0.08)',fill:true,tension:0.4,pointRadius:3}
+        ]
+      },
+      options:{responsive:true,maintainAspectRatio:false,
+        plugins:{legend:{labels:{color:textColor,font:{size:11}}}},
+        scales:{x:{ticks:{color:textColor,font:{size:11}},grid:{color:gridColor}},
+                y:{ticks:{color:textColor,font:{size:11}},grid:{color:gridColor},beginAtZero:true}}
+      }
+    });
+  } else if(grc) {
+    grc.parentElement.innerHTML = '<p style="text-align:center;color:var(--text3);padding:40px 0;font-size:13px;">Registre cultos para ver o gráfico</p>';
+  }
+}
+function renderReports() {
+  const mreport = document.getElementById('ministryReport');
+  if(!mreport) return;
+  const counts = {};
+  state.members.forEach(m => { const k = m.ministry||'Sem ministério'; counts[k]=(counts[k]||0)+1; });
+  const total = state.members.length || 1;
+  const entries = Object.entries(counts).sort((a,b)=>b[1]-a[1]);
+  if(!entries.length) {
+    mreport.innerHTML = '<p style="color:var(--text3);text-align:center;padding:20px;">Nenhum dado disponível</p>';
+    return;
+  }
+  mreport.innerHTML = entries.map(([name,count]) => `
+    <div style="display:flex;align-items:center;gap:14px;">
+      <span style="font-size:14px;font-weight:600;min-width:200px;">${name}</span>
+      <div style="flex:1;background:var(--border);border-radius:20px;height:8px;overflow:hidden;">
+        <div style="height:100%;background:var(--orange-500);border-radius:20px;width:${(count/total*100).toFixed(0)}%;transition:width 1s ease;"></div>
+      </div>
+      <span style="font-size:13px;color:var(--text2);min-width:60px;text-align:right;">${count} pessoa${count>1?'s':''} (${(count/total*100).toFixed(0)}%)</span>
+    </div>`).join('');
+}
+
+/* ─────────── CONFIG ─────────── */
+function updateChurchName() {
+  const val = document.getElementById('cfg_churchName').value || 'Igreja Batista';
+  document.getElementById('churchNameDisplay').textContent = val;
+}
+function saveConfig() {
+  state.config.churchName = document.getElementById('cfg_churchName').value;
+  state.config.pastor = document.getElementById('cfg_pastor').value;
+  state.config.address = document.getElementById('cfg_churchAddress').value;
+  state.config.phone = document.getElementById('cfg_churchPhone').value;
+  save(); showToast('Configurações salvas!');
+}
+
+/* ─────────── BACKUP ─────────── */
+function backupData() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `pastoral_backup_${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  showToast('Backup gerado com sucesso!');
+}
+function importData(input) {
+  const file = input.files[0]; if(!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      state = JSON.parse(e.target.result);
+      save(); init();
+      showToast('Dados importados com sucesso!');
+    } catch { showToast('Erro ao importar dados','error'); }
+  };
+  reader.readAsText(file);
+}
+function exportData() { backupData(); }
+function confirmClear() {
+  openModal('⚠️ Limpar Todos os Dados',
+    '<p style="color:var(--text2);">Esta ação <strong>apagará permanentemente</strong> todos os membros, cultos e visitas registrados. Não pode ser desfeita.</p>',
+    `<button class="btn btn-secondary" onclick="closeModal()">Cancelar</button>
+     <button class="btn btn-danger" onclick="clearAll();closeModal()"><i class="fas fa-trash"></i> Sim, Limpar Tudo</button>`);
+}
+function clearAll() {
+  state.members = []; state.cultos = []; state.visits = [];
+  save(); init(); showToast('Todos os dados foram removidos','error');
+}
+
+/* ─────────── QUICK ACTION ─────────── */
+function showQuickAction() {
+  openModal('⚡ Ação Rápida',
+    `<div style="display:grid;gap:12px;">
+      <button class="btn btn-primary" onclick="closeModal();navigate('newmember',document.querySelectorAll('.nav-item')[2])">
+        <i class="fas fa-user-plus"></i> Cadastrar Novo Membro
+      </button>
+      <button class="btn btn-secondary" onclick="closeModal();navigate('newattendance',null)">
+        <i class="fas fa-calendar-plus"></i> Registrar Culto
+      </button>
+      <button class="btn btn-secondary" onclick="closeModal();navigate('newvisit',null)">
+        <i class="fas fa-map-marker-alt"></i> Registrar Visita Pastoral
+      </button>
+    </div>`, `<button class="btn btn-secondary" onclick="closeModal()">Cancelar</button>`);
+}
+
+/* ─────────── HELPERS ─────────── */
+function formatDate(d) {
+  if(!d) return '—';
+  const [y,m,day] = d.split('-');
+  return `${day}/${m}/${y}`;
+}
+function updateGreeting() {
+  const h = new Date().getHours();
+  const g = h<12?'Bom dia':'h<18?Boa tarde':'Boa noite';
+  const greets = {true:'Bom dia',false: h<18?'Boa tarde':'Boa noite'};
+  document.getElementById('greetingText').textContent =
+    `${greets[h<12]} — ${new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})}`;
+}
+
+/* ─────────── GLOBAL SEARCH ─────────── */
+document.getElementById('globalSearch').addEventListener('input', function() {
+  const q = this.value.toLowerCase();
+  if(!q) return;
+  const member = state.members.find(m => m.name.toLowerCase().includes(q));
+  const visit = state.visits.find(v => v.person.toLowerCase().includes(q));
+  if(member) {
+    navigate('members', document.querySelectorAll('.nav-item')[1]);
+    setTimeout(()=>{
+      document.getElementById('memberSearch').value = q;
+      filterMembers();
+    }, 300);
+  } else if(visit) {
+    navigate('visits', document.querySelectorAll('.nav-item')[5]);
+  }
+  this.value = '';
+});
+
+/* ─────────── START ─────────── */
+init();
+
+// Load dates
+document.addEventListener('DOMContentLoaded', () => {
+  const today = new Date().toISOString().split('T')[0];
+  document.querySelectorAll('input[type=date]').forEach(d => { if(!d.value) d.value = today; });
+});
+</script>
+</body>
+</html>
